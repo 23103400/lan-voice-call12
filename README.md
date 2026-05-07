@@ -1,4 +1,4 @@
-# LAN Voice Call - Separated Frontend/Backend
+# LAN Voice Call 
 
 ## Project Structure
 
