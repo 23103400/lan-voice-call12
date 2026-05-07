@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LAN Voice — P2P</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<style>
+  /* Base reset and shared theme variables for the whole single-page app. */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0c10;
+    --surface: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.09);
+    --accent: #00e5a0;
+    --accent2: #007bff;
+    --danger: #ff4d6d;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --card: rgba(255,255,255,0.05);
+    --glow: 0 0 24px rgba(0,229,160,0.18);
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 20% 0%, rgba(0,229,160,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 100%, rgba(0,123,255,0.07) 0%, transparent 70%);
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  header .logo {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    font-size: clamp(24px, 5vw, 40px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+  }
+  header h1 span { color: var(--accent); }
+  header p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 6px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    width: 100%;
+    max-width: 860px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 620px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: border-color 0.3s;
+  }
+  .card:hover { border-color: rgba(255,255,255,0.16); }
+  .card-title {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 18px;
+  }
+
+  /* ── JOIN PANEL ── */
+  .join-panel {}
+  .input-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  input[type="text"] {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 16px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,160,0.12);
+  }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    transition: opacity 0.2s, transform 0.1s, box-shadow 0.2s;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    padding: 11px 22px;
+    white-space: nowrap;
+    box-shadow: 0 0 18px rgba(0,229,160,0.25);
+  }
+  .btn-primary:hover:not(:disabled) { opacity: 0.85; box-shadow: var(--glow); }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+    padding: 11px 22px;
+    box-shadow: 0 0 18px rgba(255,77,109,0.2);
+  }
+  .btn-danger:hover:not(:disabled) { opacity: 0.85; }
+
+  .btn-ghost {
+    background: rgba(255,255,255,0.07);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 11px 18px;
+  }
+  .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.12); }
+
+  /* ── STATUS PILL ── */
+  #statusBar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    min-height: 24px;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .dot.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 1.6s infinite; }
+  .dot.calling { background: #facc15; box-shadow: 0 0 8px #facc15; animation: pulse 0.8s infinite; }
+  .dot.error { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── USERS PANEL ── */
+  .users-panel {}
+  #userList {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  #userList::-webkit-scrollbar { width: 4px; }
+  #userList::-webkit-scrollbar-track { background: transparent; }
+  #userList::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  #userList li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  #userList li:hover { background: rgba(0,229,160,0.08); border-color: rgba(0,229,160,0.3); transform: translateX(3px); }
+
+  .user-name { font-size: 14px; font-weight: 600; }
+  .user-badge {
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent);
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.25);
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  #emptyMsg {
+    color: var(--muted);
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    text-align: center;
+    padding: 24px 0;
+  }
+
+  /* ── CALL CONTROLS (full width) ── */
+  .call-controls {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .call-controls button { flex: 1; min-width: 120px; padding: 14px; font-size: 14px; }
+
+  /* ── INCOMING CALL OVERLAY ── */
+  #incomingOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  #incomingOverlay.show { display: flex; }
+  .incoming-card {
+    background: #13151a;
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 20px;
+    padding: 36px 40px;
+    text-align: center;
+    max-width: 320px;
+    width: 90%;
+    box-shadow: 0 0 60px rgba(0,229,160,0.15), 0 30px 60px rgba(0,0,0,0.6);
+    animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from{opacity:0;transform:scale(0.8)} to{opacity:1;transform:scale(1)} }
+  .ring-icon {
+    font-size: 42px;
+    margin-bottom: 12px;
+    animation: ring 0.6s infinite alternate;
+  }
+  @keyframes ring { from{transform:rotate(-15deg)} to{transform:rotate(15deg)} }
+  .incoming-card h3 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+  .incoming-card p { color: var(--muted); font-family: 'Space Mono', monospace; font-size: 12px; margin-bottom: 24px; }
+  .incoming-btns { display: flex; gap: 12px; }
+  .incoming-btns button { flex: 1; padding: 13px; font-size: 14px; }
+
+  /* ── ACTIVE CALL CARD ── */
+  #activeCallCard {
+    display: none;
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, rgba(0,229,160,0.08), rgba(0,123,255,0.06));
+    border: 1px solid rgba(0,229,160,0.25);
+    border-radius: 16px;
+    padding: 22px 28px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  #activeCallCard.show { display: flex; }
+  .call-info .call-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); font-family: 'Space Mono', monospace; }
+  .call-info .call-peer { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  #callTimer { font-family: 'Space Mono', monospace; font-size: 32px; font-weight: 700; color: var(--accent); letter-spacing: 2px; }
+  .call-actions { display: flex; gap: 10px; }
+
+  /* ── MUTE BTN ── */
+  .btn-mute {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 11px 20px;
+  }
+  .btn-mute.muted {
+    background: rgba(255,77,109,0.15);
+    border-color: rgba(255,77,109,0.4);
+    color: var(--danger);
+  }
+  .btn-mute:hover { background: rgba(255,255,255,0.14); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1e2028;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 200;
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">◈ LAN Voice</div>
+  <h1>Peer-to-Peer <span>Voice Calls</span></h1>
+  <p>WebRTC · Socket.IO </p>
+</header>
+
+<div class="main">
+
+  <!-- JOIN -->
+  <div class="card join-panel">
+    <div class="card-title">// Identity</div>
+    <div class="input-row">
+      <input type="text" id="nameInput" placeholder="Your name..." maxlength="24" />
+      <button class="btn-primary" id="joinBtn" onclick="join()">Join</button>
+    </div>
+    <div id="statusBar">
+      <div class="dot" id="dot"></div>
+      <span id="statusText">Not connected</span>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div class="card users-panel">
+    <div class="card-title">// Online Users</div>
+    <ul id="userList">
+      <li style="border:none;background:none;padding:0" id="emptyLi">
+        <div id="emptyMsg">Join to see online users</div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- ACTIVE CALL CARD -->
+  <div id="activeCallCard">
+    <div class="call-info">
+      <div class="call-label">Active Call</div>
+      <div class="call-peer" id="callPeerName">—</div>
+    </div>
+    <div id="callTimer">00:00</div>
+    <div class="call-actions">
+      <button class="btn-mute" id="muteBtn" onclick="toggleMute()">🎙 Mute</button>
+      <button class="btn-danger" onclick="hangUp()">✕ End Call</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- INCOMING CALL OVERLAY -->
+<div id="incomingOverlay">
+  <div class="incoming-card">
+    <div class="ring-icon">📞</div>
+    <h3 id="callerName">Unknown</h3>
+    <p>Incoming voice call...</p>
+    <div class="incoming-btns">
+      <button class="btn-danger" onclick="rejectCall()">✕ Decline</button>
+      <button class="btn-primary" onclick="acceptCall()">✓ Accept</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// Connect to the Socket.IO server that is served by backend/server.js.
+const socket = io();
+
+// Browser-side state for the current user and current voice call.
+let localStream = null;
+let peer = null;
+let myName = null;
+let targetSocketId = null;  // socket id of the other peer
+let targetName = null;      // display name of other peer
+let userList = [];
+let isMuted = false;
+let callStartTime = null;
+let timerInterval = null;
+
+let pendingOffer = null;
+let pendingCaller = null;  // socket id
+let pendingIceCandidates = [];
+let remoteAudio = null;    // store remote audio element
+
+// ── UI HELPERS 
+function setStatus(text, type = '') {
+    document.getElementById('statusText').textContent = text;
+    const dot = document.getElementById('dot');
+    dot.className = 'dot' + (type ? ' ' + type : '');
+}
+
+function showToast(msg, duration = 2800) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function showIncomingOverlay(name) {
+    document.getElementById('callerName').textContent = name;
+    document.getElementById('incomingOverlay').classList.add('show');
+}
+
+function hideIncomingOverlay() {
+    document.getElementById('incomingOverlay').classList.remove('show');
+}
+
+function showActiveCall(name) {
+    targetName = name;
+    document.getElementById('callPeerName').textContent = name;
+    document.getElementById('activeCallCard').classList.add('show');
+    startCallTimer();
+}
+
+function hideActiveCall() {
+    document.getElementById('activeCallCard').classList.remove('show');
+    stopCallTimer();
+}
+
+function startCallTimer() {
+    callStartTime = Date.now();
+    timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+        const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+        const s = String(elapsed % 60).padStart(2, '0');
+        document.getElementById('callTimer').textContent = `${m}:${s}`;
+    }, 1000);
+}
+
+function stopCallTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    document.getElementById('callTimer').textContent = '00:00';
+}
+
+// ── JOIN 
+// Ask for microphone access, then register this user with the signaling server.
+async function join() {
+    const nameInput = document.getElementById('nameInput');
+    const name = nameInput.value.trim();
+    if (!name) { showToast('⚠ Enter a name first'); return; }
+
+    const joinBtn = document.getElementById('joinBtn');
+    joinBtn.disabled = true;
+    nameInput.disabled = true;
+
+    try {
+        console.log('🎙 Requesting microphone access...');
+        // WebRTC needs a local microphone stream before a call can be created.
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        
+        const audioTracks = localStream.getAudioTracks();
+        console.log(`✓ Got ${audioTracks.length} audio track(s)`);
+        
+        if (audioTracks.length === 0) {
+            showToast('❌ No audio tracks available');
+            joinBtn.disabled = false;
+            nameInput.disabled = false;
+            return;
+        }
+        
+        audioTracks.forEach((track, i) => {
+            console.log(`  Track ${i}: ${track.label}, enabled: ${track.enabled}`);
+        });
+    } catch(e) {
+        console.error('❌ Microphone error:', e);
+        showToast('🎙 Microphone access denied');
+        joinBtn.disabled = false;
+        nameInput.disabled = false;
+        return;
+    }
+
+    myName = name;
+    socket.emit('join', myName);
+    setStatus(`Joined as ${myName}`, 'active');
+    showToast(`✓ Joined as ${myName}`);
+}
+
+// ── USER LIST 
+// The server broadcasts this whenever users join, leave, or disconnect.
+socket.on('user-list', (list) => {
+    const ul = document.getElementById('userList');
+    ul.innerHTML = '';
+    userList = list;
+
+    const others = userList.filter(user => user.name !== myName);
+
+    if (others.length === 0) {
+        ul.innerHTML = `<li style="border:none;background:none;padding:0"><div id="emptyMsg">
+            ${myName ? 'No other users online' : 'Join to see online users'}
+        </div></li>`;
+        return;
+    }
+
+    others.forEach(user => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+            <span class="user-name">${user.name}</span>
+            <span class="user-badge">CALL</span>
+        `;
+        li.title = `Call ${user.name}`;
+        li.onclick = () => initiateCall(user.name, user.id);
+        ul.appendChild(li);
+    });
+});
+
+// ── WEBRTC PEER
+// Create one RTCPeerConnection for the active call.
+function createPeer() {
+    // Use a STUN server for LAN — mostly not needed but fallback safe
+    console.log('🔗 Creating peer connection...');
+    pendingIceCandidates = [];
+    peer = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    });
+
+    // Add local microphone tracks to the encrypted WebRTC media connection.
+    const audioTracks = localStream.getAudioTracks();
+    console.log(`📤 Adding ${audioTracks.length} audio track(s) to peer`);
+    
+    audioTracks.forEach((track, i) => {
+        console.log(`  Adding track ${i}: ${track.label}`);
+        const sender = peer.addTrack(track, localStream);
+        console.log(`  ✓ Track ${i} added, sender:`, sender);
+    });
+
+    // When the remote microphone track arrives, attach it to an Audio element.
+    peer.ontrack = (event) => {
+        console.log('📥 Remote track received:', event.track.kind, event.streams);
+        
+        if (remoteAudio) {
+            remoteAudio.pause();
+            document.body.removeChild(remoteAudio);
+        }
+        
+        const audio = new Audio();
+        audio.id = 'remoteAudio';
+        audio.autoplay = true;
+        audio.playsinline = true;
+        audio.volume = 1;
+        audio.srcObject = event.streams[0];
+        
+        document.body.appendChild(audio);
+        remoteAudio = audio;
+        
+        console.log('🔊 Playing remote audio');
+        audio.play().catch(e => console.error('❌ Audio play error:', e));
+    };
+
+    // Send local ICE candidates through Socket.IO so the peer can connect.
+    peer.onicecandidate = (event) => {
+        if (event.candidate && targetSocketId) {
+            console.log('🧊 Sending ICE candidate:', event.candidate.candidate);
+            socket.emit('ice', { to: targetSocketId, candidate: event.candidate });
+        }
+    };
+
+    // Keep the UI in sync with the WebRTC connection state.
+    peer.onconnectionstatechange = () => {
+        const state = peer?.connectionState;
+        console.log('🔗 Connection state:', state);
+        if (state === 'connected') {
+            console.log('✓ Peer connection established');
+            setStatus(`In call with ${targetName}`, 'active');
+        } else if (state === 'disconnected' || state === 'failed') {
+            console.error('❌ Connection failed or disconnected');
+            showToast('⚠ Connection lost');
+            cleanupCall();
+        }
+    };
+
+    // Extra ICE logs help troubleshoot LAN or firewall connection problems.
+    peer.oniceconnectionstatechange = () => {
+        console.log('🧊 ICE connection state:', peer.iceConnectionState);
+    };
+}
+
+// ── CALL INITIATION 
+// Caller flow: create an offer and send it to the selected user.
+async function initiateCall(userName, userId) {
+    if (!myName) { showToast('⚠ Join the network first'); return; }
+    if (peer) { showToast('⚠ Already in a call'); return; }
+    if (!localStream) { showToast('⚠ No microphone access'); return; }
+
+    targetName = userName;
+    targetSocketId = userId;
+    console.log(`📞 Initiating call to ${userName} (${userId})`);
+    setStatus(`Calling ${userName}...`, 'calling');
+    showToast(` Calling ${userName}...`);
+
+    createPeer();
+
+    console.log('📋 Creating offer...');
+    const offer = await peer.createOffer();
+    console.log('✓ Offer created:', offer);
+    
+    await peer.setLocalDescription(offer);
+    console.log('✓ Local description set');
+    
+    console.log('📤 Sending offer to', userName);
+    socket.emit('call', { to: userName, offer });
+}
+
+// ── INCOMING CALL  
+// Callee flow: store the incoming offer until the user accepts or declines.
+socket.on('incoming-call', ({ from, fromName, offer }) => {
+    console.log('📞 Incoming call from', fromName);
+    if (peer) {
+        // Busy — auto reject
+        console.log('⚠ Rejecting call - already in call');
+        socket.emit('reject-call', { to: from });
+        return;
+    }
+    pendingOffer = offer;
+    pendingCaller = from;
+    showIncomingOverlay(fromName || 'Unknown');
+});
+
+// ── ACCEPT  
+// Accept the pending call by setting the offer and sending back an answer.
+async function acceptCall() {
+    console.log('✓ Accepting call from', pendingCaller);
+    console.log('📋 Offer received:', pendingOffer);
+    hideIncomingOverlay();
+    targetSocketId = pendingCaller;
+
+    createPeer();
+
+    console.log('📥 Setting remote description from offer');
+    await peer.setRemoteDescription(new RTCSessionDescription(pendingOffer));
+    console.log('✓ Remote description set');
+    await flushPendingIceCandidates();
+    
+    console.log('📋 Creating answer...');
+    const answer = await peer.createAnswer();
+    console.log('✓ Answer created:', answer);
+    
+    await peer.setLocalDescription(answer);
+    console.log('✓ Local description (answer) set');
+
+    console.log('📤 Sending answer to caller');
+    socket.emit('answer', { to: pendingCaller, answer });
+    setStatus('Connecting...', 'calling');
+    showActiveCall(document.getElementById('callerName').textContent);
+}
+
+// ── REJECT  
+// Reject the pending incoming call and clear the saved offer.
+function rejectCall() {
+    hideIncomingOverlay();
+    socket.emit('reject-call', { to: pendingCaller });
+    pendingCaller = null;
+    pendingOffer = null;
+    showToast(' Call declined');
+}
+
+// ── CALL ACCEPTED  
+// Caller receives the callee's answer and completes WebRTC negotiation.
+socket.on('call-accepted', async (answer) => {
+    console.log('✓ Call accepted by peer');
+    console.log('📥 Setting remote description with answer');
+    await peer.setRemoteDescription(answer);
+    await flushPendingIceCandidates();
+    showActiveCall(targetName);
+    setStatus(`In call with ${targetName}`, 'active');
+});
+
+// ── CALL REJECTED  
+// Remote user rejected the call request.
+socket.on('call-rejected', ({ byName }) => {
+    showToast(` ${byName || 'User'} declined the call`);
+    cleanupCall();
+    setStatus(`Joined as ${myName}`, 'active');
+});
+
+// ── PEER HUNG UP  
+// Remote user ended the active call.
+socket.on('peer-hung-up', ({ byName }) => {
+    showToast(` ${byName || 'User'} ended the call`);
+    cleanupCall();
+    setStatus(`Joined as ${myName}`, 'active');
+});
+
+// ── CALL ERROR  
+// Server-side call error, usually because the target user disconnected.
+socket.on('call-error', ({ message }) => {
+    showToast(`⚠ ${message}`);
+    cleanupCall();
+    setStatus(`Joined as ${myName}`, 'active');
+});
+
+// ── ICE CANDIDATES  
+// ICE candidates can arrive before the remote description is ready.
+// Store early candidates and add them after negotiation catches up.
+async function flushPendingIceCandidates() {
+    while (pendingIceCandidates.length > 0 && peer && peer.remoteDescription) {
+        const candidate = pendingIceCandidates.shift();
+        try {
+            console.log('🧊 Flushing pending ICE candidate:', candidate.candidate);
+            await peer.addIceCandidate(new RTCIceCandidate(candidate));
+            console.log('✓ Pending ICE candidate added');
+        } catch (e) {
+            console.error('❌ Pending ICE candidate error:', e);
+        }
+    }
+}
+
+// Receive a remote ICE candidate through the signaling server.
+socket.on('ice', async (candidate) => {
+    try {
+        if (peer && peer.remoteDescription) {
+            console.log('🧊 Adding ICE candidate:', candidate.candidate);
+            await peer.addIceCandidate(new RTCIceCandidate(candidate));
+            console.log('✓ ICE candidate added');
+        } else {
+            console.warn('⚠ Storing ICE candidate until remote description is ready');
+            pendingIceCandidates.push(candidate);
+        }
+    } catch(e) {
+        console.error('❌ ICE error:', e);
+    }
+});
+
+// ── MUTE  
+// Mute/unmute by disabling the local microphone track, not by ending the call.
+function toggleMute() {
+    if (!localStream) return;
+    isMuted = !isMuted;
+    localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+    const btn = document.getElementById('muteBtn');
+    btn.textContent = isMuted ? '🔇 Unmute' : '🎙 Mute';
+    btn.classList.toggle('muted', isMuted);
+    showToast(isMuted ? '🔇 Microphone muted' : '🎙 Microphone on');
+}
+
+// ── HANG UP  
+// End the call locally and notify the remote peer.
+function hangUp() {
+    if (targetSocketId) {
+        socket.emit('hang-up', { to: targetSocketId });
+    }
+    cleanupCall();
+    if (myName) setStatus(`Joined as ${myName}`, 'active');
+    showToast('📵 Call ended');
+}
+
+// Reset call-only state while keeping the user joined and microphone available.
+function cleanupCall() {
+    if (peer) {
+        peer.close();
+        peer = null;
+    }
+    if (remoteAudio) {
+        remoteAudio.pause();
+        remoteAudio.srcObject = null;
+        if (document.body.contains(remoteAudio)) {
+            document.body.removeChild(remoteAudio);
+        }
+        remoteAudio = null;
+    }
+    hideActiveCall();
+    hideIncomingOverlay();
+    targetSocketId = null;
+    targetName = null;
+    pendingOffer = null;
+    pendingCaller = null;
+    pendingIceCandidates = [];
+    isMuted = false;
+    const muteBtn = document.getElementById('muteBtn');
+    muteBtn.textContent = '🎙 Mute';
+    muteBtn.classList.remove('muted');
+    if (localStream) {
+        localStream.getAudioTracks().forEach(t => t.enabled = true);
+    }
+}
+
+// ── ENTER KEY ─────────────────────────────────────
+// Allow pressing Enter in the name field to join.
+document.getElementById('nameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') join();
+});
+</script>
+</body>
+</html>

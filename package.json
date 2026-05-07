@@ -1,0 +1,25 @@
+{
+  "name": "lan-voice-call",
+  "version": "1.0.0",
+  "description": "LAN Peer-to-Peer Voice Calling System",
+  "main": "backend/server.js",
+  "scripts": {
+    "setup": "cd backend && node generate-cert.js",
+    "start": "cd backend && node server.js",
+    "dev": "cd backend && node server.js",
+    "install-backend": "cd backend && npm install",
+    "install-frontend": "cd frontend && npm install",
+    "install-all": "npm run install-backend && npm run install-frontend",
+    "build": "echo 'No build step required for static frontend'"
+  },
+  "keywords": ["webrtc", "p2p", "voice", "lan", "communication"],
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  }
+}
